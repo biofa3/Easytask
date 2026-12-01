@@ -43,15 +43,16 @@ class TaskController
     }
 
     /**
-     * LISTE / TABLEAU DE BORD : affiche les tâches, filtres, recherche et statistiques
-     * Route : index.php?action=tasks
+     * LISTE / TABLEAU KANBAN : affiche les tâches, filtres, recherche et statistiques
+     * Route : index.php?action=tasks&view=list|kanban
      */
     public function index(): void
     {
         $userId = $this->requireAuth();
 
-        // Récupération des paramètres de filtre dans l'URL
-        $status = $_GET['status'] ?? null;
+        $view   = ($_GET['view'] ?? 'list') === 'kanban' ? 'kanban' : 'list';
+        // En vue Kanban, on affiche les 3 colonnes simultanément (on ignore le filtre par statut unique)
+        $status = ($view === 'kanban') ? null : ($_GET['status'] ?? null);
         $search = $_GET['search'] ?? null;
         $sort   = $_GET['sort'] ?? 'due_date';
 
@@ -165,12 +166,13 @@ class TaskController
     }
 
     /**
-     * CHANGEMENT RAPIDE DE STATUT (POST depuis la liste des tâches)
+     * CHANGEMENT RAPIDE DE STATUT (POST depuis la liste ou le drag-and-drop Kanban)
      * Route : index.php?action=task_status
      */
     public function updateStatus(): void
     {
         $userId = $this->requireAuth();
+        $redirectView = ($_POST['view'] ?? 'list') === 'kanban' ? '&view=kanban' : '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->checkCsrf();
@@ -184,7 +186,7 @@ class TaskController
             }
         }
 
-        header('Location: index.php?action=tasks');
+        header('Location: index.php?action=tasks' . $redirectView);
         exit;
     }
 
@@ -195,6 +197,7 @@ class TaskController
     public function delete(): void
     {
         $userId = $this->requireAuth();
+        $redirectView = ($_POST['view'] ?? 'list') === 'kanban' ? '&view=kanban' : '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->checkCsrf();
@@ -206,7 +209,7 @@ class TaskController
             }
         }
 
-        header('Location: index.php?action=tasks');
+        header('Location: index.php?action=tasks' . $redirectView);
         exit;
     }
 }

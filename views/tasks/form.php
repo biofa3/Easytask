@@ -14,7 +14,9 @@ $formAction  = $isEdit
 $titleVal    = $_POST['title']       ?? ($task['title']       ?? '');
 $descVal     = $_POST['description'] ?? ($task['description'] ?? '');
 $dueDateVal  = $_POST['due_date']    ?? ($task['due_date']    ?? '');
-$statusVal   = $_POST['status']      ?? ($task['status']      ?? 'à faire');
+$allowedStatuses = ['à faire', 'en cours', 'terminée'];
+$defaultStatus   = in_array($_GET['status'] ?? '', $allowedStatuses, true) ? $_GET['status'] : 'à faire';
+$statusVal       = $_POST['status'] ?? ($task['status'] ?? $defaultStatus);
 $priorityVal = $_POST['priority']    ?? ($task['priority']    ?? 'normale');
 ?>
 
