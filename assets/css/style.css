@@ -1,0 +1,75 @@
+:root {
+  --et-primary: #4f46e5;
+  --et-primary-hover: #4338ca;
+  --et-bg: #f8fafc;
+  --et-border: #e2e8f0;
+}
+
+body {
+  background-color: var(--et-bg);
+  color: #0f172a;
+}
+
+.navbar-easytask {
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--et-border);
+}
+
+.brand-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--et-primary);
+}
+
+.btn-et-primary {
+  background-color: var(--et-primary);
+  border-color: var(--et-primary);
+  color: #ffffff;
+}
+
+.btn-et-primary:hover {
+  background-color: var(--et-primary-hover);
+  border-color: var(--et-primary-hover);
+  color: #ffffff;
+}
+
+.card-et {
+  background-color: #ffffff;
+  border: 1px solid var(--et-border);
+  border-radius: 14px;
+}
+
+/* Pastilles de statut */
+.badge-status-todo {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+.badge-status-progress {
+  background-color: #fef3c7;
+  color: #b45309;
+}
+.badge-status-done {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+/* Pastilles de priorité */
+.badge-prio-haute {
+  background-color: #fee2e2;
+  color: #b91c1c;
+}
+.badge-prio-normale {
+  background-color: #e0e7ff;
+  color: #3730a3;
+}
+.badge-prio-basse {
+  background-color: #f1f5f9;
+  color: #64748b;
+}
+
+.task-done-title {
+  text-decoration: line-through;
+  color: #94a3b8;
+}
