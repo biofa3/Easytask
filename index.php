@@ -51,6 +51,19 @@ switch ($action) {
         $taskController->delete();
         break;
 
+        // Endpoints JSON Asynchrones(AJAX / FETCH) 
+    case 'api_tasks':
+        $taskController->apiList();
+        break;
+
+    case 'api_task_status':
+        $taskController->apiUpdateStatus();
+        break;
+
+    case 'api_task_delete':
+        $taskController->apiDelete();
+        break;
+
     default:
         http_response_code(404);
         echo 'Page introuvable.';
