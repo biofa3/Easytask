@@ -68,14 +68,14 @@ class TaskController
     }
 
     /**
-     * CRÉATION : affiche le formulaire (GET) et enregistre une nouvelle tâche (POST)
+     * Affiche le formulaire (GET) et enregistre une nouvelle tâche (POST)
      * Route : index.php?action=task_create
      */
     public function create(): void
     {
         $userId = $this->requireAuth();
         $error  = null;
-        $task   = null; // Indique à la vue form.php qu'on est en mode création
+        $task   = null; // Variable vide pour le formulaire, car on crée une nouvelle tâche
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $this->checkCsrf();
@@ -211,5 +211,122 @@ class TaskController
 
         header('Location: index.php?action=tasks' . $redirectView);
         exit;
+    }
+    /**
+     * Envoie une réponse JSON propre et stoppe l'exécution
+     */
+    private function jsonResponse(array $data, int $statusCode = 200): void
+    {
+        http_response_code($statusCode);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($data, JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /**
+     * Vérifie le CSRF pour les requêtes fetch POST et renvoie une erreur JSON en cas d'échec
+     */
+    private function checkApiCsrf(): void
+    {
+        $csrfToken = $_POST['csrf_token'] ?? '';
+        if (empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $csrfToken)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Jeton CSRF invalide.'], 403);
+        }
+    }
+
+    /**
+     * API GET : Recherche, filtrage et tri asynchrones (index.php?action=api_tasks)
+     */
+    public function apiList(): void
+    {
+        if (!isset($_SESSION['user_id'])) {
+            $this->jsonResponse(['success' => false, 'message' => 'Non authentifié.'], 401);
+        }
+
+        $userId = (int) $_SESSION['user_id'];
+        $status = $_GET['status'] ?? null;
+        $search = $_GET['search'] ?? null;
+        $sort   = $_GET['sort'] ?? 'due_date';
+
+        $tasks = $this->taskModel->getAllByUser($userId, $status, $search, $sort);
+        $stats = $this->taskModel->getStats($userId);
+
+        $this->jsonResponse([
+            'success' => true,
+            'tasks'   => $tasks,
+            'stats'   => $stats,
+        ]);
+    }
+
+    /**
+     * API POST : Changement de statut asynchrone (Liste + Drag & Drop Kanban)
+     */
+    public function apiUpdateStatus(): void
+    {
+        if (!isset($_SESSION['user_id'])) {
+            $this->jsonResponse(['success' => false, 'message' => 'Non authentifié.'], 401);
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->jsonResponse(['success' => false, 'message' => 'Méthode non autorisée.'], 405);
+        }
+
+        $this->checkApiCsrf();
+
+        $userId = (int) $_SESSION['user_id'];
+        $id     = (int) ($_POST['id'] ?? 0);
+        $status = $_POST['status'] ?? '';
+
+        if ($id <= 0 || !in_array($status, self::ALLOWED_STATUSES, true)) {
+            $this->jsonResponse(['success' => false, 'message' => 'Données invalides.'], 400);
+        }
+
+        $this->taskModel->updateStatus($id, $userId, $status);
+
+        // On renvoie la liste filtrée et les stats à jour en une seule réponse
+        $filterStatus = $_POST['filter_status'] ?? null;
+        $search       = $_POST['search'] ?? null;
+        $sort         = $_POST['sort'] ?? 'due_date';
+
+        $this->jsonResponse([
+            'success' => true,
+            'message' => 'Statut mis à jour.',
+            'tasks'   => $this->taskModel->getAllByUser($userId, $filterStatus, $search, $sort),
+            'stats'   => $this->taskModel->getStats($userId),
+        ]);
+    }
+
+    /**
+     * API POST : Suppression asynchrone depuis la modale
+     */
+    public function apiDelete(): void
+    {
+        if (!isset($_SESSION['user_id'])) {
+            $this->jsonResponse(['success' => false, 'message' => 'Non authentifié.'], 401);
+        }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->jsonResponse(['success' => false, 'message' => 'Méthode non autorisée.'], 405);
+        }
+
+        $this->checkApiCsrf();
+
+        $userId = (int) $_SESSION['user_id'];
+        $id     = (int) ($_POST['id'] ?? 0);
+
+        if ($id <= 0) {
+            $this->jsonResponse(['success' => false, 'message' => 'Identifiant invalide.'], 400);
+        }
+
+        $this->taskModel->delete($id, $userId);
+
+        $filterStatus = $_POST['filter_status'] ?? null;
+        $search       = $_POST['search'] ?? null;
+        $sort         = $_POST['sort'] ?? 'due_date';
+
+        $this->jsonResponse([
+            'success' => true,
+            'message' => 'Tâche supprimée.',
+            'tasks'   => $this->taskModel->getAllByUser($userId, $filterStatus, $search, $sort),
+            'stats'   => $this->taskModel->getStats($userId),
+        ]);
     }
 }
