@@ -1,38 +1,49 @@
 <?php
-declare(strict_types=1); // Active le typage strict pour éviter les conversions implicites dangereuses
+declare(strict_types=1);
 
-// Définition de la classe Database pour gérer la connexion à la base de données
-class Database {
-    private static ?Database $instance = null; // Instance unique de la classe Database
-    private PDO $connection; // Propriété pour stocker la connexion PDO
+class Database
+{
+    private static ?Database $instance = null;
+    private PDO $connection;
 
-    // Constructeur privé pour empêcher l'instanciation directe
-    private function __construct() {
-        $host = 'localhost';
-        $dbName = 'easytask';
-        $username = 'root';
-        $password = '';
+    private function __construct()
+    {
+        $config = [
+            'host'    => '127.0.0.1',
+            'dbname'  => 'easytask',
+            'user'    => 'root',
+            'pass'    => '',
+            'charset' => 'utf8mb4',
+        ];
 
-        // Tentative de connexion à la base de données avec PDO
-        try {
-            $this->connection = new PDO("mysql:host=$host;dbname=$dbName;charset=utf8mb4", $username, $password);
-            $this->connection->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-            $this->connection->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
-            die("Erreur de connexion à la base de données : " . $e->getMessage());
+        $envFile = __DIR__ . '/env.php';
+        if (file_exists($envFile)) {
+            $customConfig = require $envFile;
+            if (is_array($customConfig)) {
+                $config = array_merge($config, $customConfig);
+            }
         }
+
+        $dsn = "mysql:host={$config['host']};dbname={$config['dbname']};charset={$config['charset']}";
+        $options = [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ];
+
+        $this->connection = new PDO($dsn, $config['user'], $config['pass'], $options);
     }
 
-    // Méthode pour obtenir l'instance unique de la classe Database
-    public static function getInstance(): Database {
+    public static function getInstance(): self
+    {
         if (self::$instance === null) {
-            self::$instance = new Database();
+            self::$instance = new self();
         }
         return self::$instance;
     }
 
-    // Méthode pour obtenir la connexion PDO
-    public function getConnection(): PDO {
+    public function getConnection(): PDO
+    {
         return $this->connection;
     }
 }
